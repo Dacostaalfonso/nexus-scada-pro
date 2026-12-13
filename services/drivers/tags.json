@@ -1,0 +1,38 @@
+{
+  "device_name": "planta1_lineaA_motor1",
+  "protocol": "modbus_tcp",
+  "host": "localhost",
+  "port": 5020,
+  "device_id": 1,
+  "poll_interval_sec": 2,
+  "tags": [
+    {
+      "name": "temperatura",
+      "address": 0,
+      "scale": 0.1,
+      "unit": "°C",
+      "writable": false
+    },
+    {
+      "name": "presion",
+      "address": 1,
+      "scale": 0.01,
+      "unit": "Bar",
+      "writable": false
+    },
+    {
+      "name": "rpm",
+      "address": 2,
+      "scale": 1.0,
+      "unit": "RPM",
+      "writable": false
+    },
+    {
+      "name": "estado_sistema",
+      "address": 3,
+      "scale": 1.0,
+      "unit": "bool",
+      "writable": true
+    }
+  ]
+}
