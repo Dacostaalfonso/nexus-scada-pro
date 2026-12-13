@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus SCADA Pro | Industrial HMI</title>
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-card: #111827;
+            --border: #1f2937;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent: #38bdf8;
+            --green: #10b981;
+            --red: #ef4444;
+            --amber: #f59e0b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+        }
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .brand { display: flex; align-items: center; gap: 0.75rem; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+        .dot.offline { background: var(--red); box-shadow: 0 0 10px var(--red); }
+        h1 { font-size: 1.25rem; letter-spacing: 0.08em; }
+        h1 span { color: var(--accent); }
+        .tag-uns {
+            font-size: 0.75rem;
+            background: #1f2937;
+            color: var(--text-muted);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid #374151;
+            font-family: monospace;
+        }
+        .header-right { display: flex; align-items: center; gap: 1.5rem; font-size: 0.875rem; }
+        main { max-width: 1280px; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+        .alarm-banner {
+            display: none;
+            background: rgba(127, 29, 29, 0.5);
+            border: 1px solid var(--red);
+            color: #fecaca;
+            padding: 0.85rem 1.25rem;
+            border-radius: 8px;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+        }
+        .alarm-banner.active { display: flex; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.25rem; }
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card-header { display: flex; justify-content: space-between; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em; }
+        .kpi-row { margin: 1rem 0; display: flex; align-items: baseline; gap: 0.5rem; }
+        .kpi-val { font-size: 2.5rem; font-weight: 700; font-family: monospace; }
+        .kpi-unit { color: var(--text-muted); font-size: 1.1rem; }
+        .quality { font-size: 0.75rem; color: var(--green); }
+        .badge {
+            display: inline-block;
+            margin-top: 0.75rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        .badge.stopped { background: rgba(239, 68, 68, 0.15); color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1.25rem; }
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 0.65rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.85; }
+        .btn-start { background: #059669; }
+        .btn-stop { background: #dc2626; }
+        .btn-reload { background: #1f2937; border: 1px solid #374151; color: var(--text-main); padding: 0.4rem 0.8rem; }
+        .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+        .chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        svg { width: 100%; height: 260px; background: #0b111e; border-radius: 8px; border: 1px solid #1e293b; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div class="dot" id="ws-indicator"></div>
+            <h1>NEXUS <span>SCADA PRO</span></h1>
+            <span class="tag-uns">UNS: planta1 / lineaA / motor1</span>
+        </div>
+        <div class="header-right">
+            <span id="connection-text" style="color: var(--green); font-weight: 600;">Conectado en Vivo</span>
+            <span id="clock" style="color: var(--text-muted); font-family: monospace;"></span>
+        </div>
+    </header>
+
+    <main>
+        <div id="alarm-banner" class="alarm-banner">
+            <span>⚠ ALARMA CRÍTICA: Temperatura del motor por encima del umbral seguro (85.0 °C)</span>
+            <span style="background:#7f1d1d; padding:0.2rem 0.6rem; border-radius:4px; font-size:0.75rem;">ACTIVA</span>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <div>
+                    <div class="card-header"><span>Estado Operativo</span><span>PLC ID: 1</span></div>
+                    <span id="status-badge" class="badge">EN MARCHA</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn-start" onclick="sendCommand(1)">ARRANCAR</button>
+                    <button class="btn-stop" onclick="sendCommand(0)">DETENER</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><span>Temperatura Motor</span><span>Max: 85°C</span></div>
+                <div class="kpi-row"><span id="val-temp" class="kpi-val">--.-</span><span class="kpi-unit">°C</span></div>
+                <span class="quality">● Calidad: GOOD</span>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><span>Presión Línea</span><span>Rango: 2-6 Bar</span></div>
+                <div class="kpi-row"><span id="val-pres" class="kpi-val" style="color: var(--accent);">--.--</span><span class="kpi-unit">Bar</span></div>
+                <span class="quality">● Calidad: GOOD</span>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><span>Velocidad Eje</span><span>Nominal: 1450</span></div>
+                <div class="kpi-row"><span id="val-rpm" class="kpi-val" style="color: var(--amber);">----</span><span class="kpi-unit">RPM</span></div>
+                <span class="quality">● Calidad: GOOD</span>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-top">
+                <div>
+                    <h2 style="font-size:1.05rem;">Tendencia en Tiempo Real — Temperatura (°C)</h2>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-top:0.2rem;">Historial TimescaleDB + Flujo WebSocket en vivo</p>
+                </div>
+                <button class="btn-reload" onclick="loadHistory()">Recargar Historial</button>
+            </div>
+            <svg id="trend-svg" viewBox="0 0 800 220" preserveAspectRatio="none">
+                <line x1="0" y1="45" x2="800" y2="45" stroke="#ef4444" stroke-dasharray="4" stroke-width="1" />
+                <text x="10" y="38" fill="#ef4444" font-size="11" font-family="monospace">Umbral Alarma: 85°C</text>
+                <polyline id="trend-line" fill="none" stroke="#38bdf8" stroke-width="3" points="" />
+            </svg>
+        </div>
+    </main>
+    <script>
+        const API_BASE = "http://localhost:8000";
+        const WS_URL = "ws://localhost:8000/ws/live";
+        const DEVICE_ID = "planta1_lineaA_motor1";
+        let tempPoints = [];
+
+        setInterval(() => {
+            document.getElementById("clock").textContent = new Date().toLocaleTimeString();
+        }, 1000);
+
+        function renderChart() {
+            const line = document.getElementById("trend-line");
+            if (tempPoints.length < 2) return;
+            const maxIdx = tempPoints.length - 1;
+            const pts = tempPoints.map((val, idx) => {
+                const x = (idx / maxIdx) * 800;
+                // Escala Y: 20°C abajo (y=210) hasta 100°C arriba (y=10)
+                const y = 210 - ((val - 20) / 80) * 200;
+                return `${x.toFixed(1)},${Math.max(5, Math.min(215, y)).toFixed(1)}`;
+            }).join(" ");
+            line.setAttribute("points", pts);
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/api/history/${DEVICE_ID}/temperatura?limit=40`);
+                const data = await res.json();
+                tempPoints = data.map(d => d.value);
+                renderChart();
+            } catch (err) {
+                console.error("Error cargando historial:", err);
+            }
+        }
+
+        async function sendCommand(value) {
+            try {
+                await fetch(`${API_BASE}/api/command`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ device_id: DEVICE_ID, tag: "estado_sistema", value: value })
+                });
+            } catch (err) {
+                alert("Error enviando comando: " + err);
+            }
+        }
+
+        function connectWebSocket() {
+            const ws = new WebSocket(WS_URL);
+            ws.onopen = () => {
+                document.getElementById("ws-indicator").className = "dot";
+                document.getElementById("connection-text").textContent = "Conectado en Vivo";
+                document.getElementById("connection-text").style.color = "var(--green)";
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.device_id !== DEVICE_ID) return;
+
+                if (msg.tag === "temperatura") {
+                    const el = document.getElementById("val-temp");
+                    el.textContent = msg.value.toFixed(1);
+                    const banner = document.getElementById("alarm-banner");
+                    if (msg.value > 85.0) {
+                        banner.classList.add("active");
+                        el.style.color = "var(--red)";
+                    } else {
+                        banner.classList.remove("active");
+                        el.style.color = "var(--text-main)";
+                    }
+                    tempPoints.push(msg.value);
+                    if (tempPoints.length > 40) tempPoints.shift();
+                    renderChart();
+                }
+                if (msg.tag === "presion") document.getElementById("val-pres").textContent = msg.value.toFixed(2);
+                if (msg.tag === "rpm") document.getElementById("val-rpm").textContent = msg.value;
+                if (msg.tag === "estado_sistema") {
+                    const badge = document.getElementById("status-badge");
+                    if (msg.value === 1) {
+                        badge.textContent = "EN MARCHA";
+                        badge.className = "badge";
+                    } else {
+                        badge.textContent = "DETENIDO";
+                        badge.className = "badge stopped";
+                    }
+                }
+            };
+
+            ws.onclose = () => {
+                document.getElementById("ws-indicator").className = "dot offline";
+                document.getElementById("connection-text").textContent = "Reconectando...";
+                document.getElementById("connection-text").style.color = "var(--red)";
+                setTimeout(connectWebSocket, 2000);
+            };
+        }
+
+        loadHistory();
+        connectWebSocket();
+    </script>
+</body>
+</html>
