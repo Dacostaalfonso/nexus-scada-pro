@@ -7,8 +7,9 @@ import aiomqtt
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [MODBUS-DRIVER] %(message)s")
 
-CONFIG_PATH = "services/drivers/tags.json"
-MQTT_BROKER = "localhost"
+import os
+MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
+MQTT_PORT = int(os.getenv("MQTT_PORT", 1883))
 MQTT_PORT = 1883
 
 def load_config():
