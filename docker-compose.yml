@@ -1,0 +1,30 @@
+services:
+  # 1. Bus de Datos en Tiempo Real (Unified Namespace)
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    container_name: nexus_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./infra/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./infra/mosquitto/data:/mosquitto/data
+      - ./infra/mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+
+  # 2. Base de Datos Industrial de Series Temporales
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: nexus_timescaledb
+    environment:
+      POSTGRES_USER: nexus_admin
+      POSTGRES_PASSWORD: nexus_secret_password
+      POSTGRES_DB: nexus_telemetry
+    ports:
+      - "5432:5432"
+    volumes:
+      - nexus_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  nexus_pgdata:

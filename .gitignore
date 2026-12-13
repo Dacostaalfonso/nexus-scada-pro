@@ -1,0 +1,7 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+infra/mosquitto/data/*
+infra/mosquitto/log/*
+.env
