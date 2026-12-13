@@ -1,0 +1,4 @@
+aiomqtt==2.5.1
+asyncpg==0.32.0
+paho-mqtt==2.2.0
+pymodbus==3.16.3
